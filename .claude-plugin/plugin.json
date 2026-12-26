@@ -1,0 +1,10 @@
+{
+  "name": "bug-to-test",
+  "version": "0.1.0",
+  "description": "Turns a bug report into a failing test that describes it, before anyone writes a fix.",
+  "author": {
+    "name": "Sam Flynn"
+  },
+  "repository": "https://github.com/sam044/bug-to-test",
+  "license": "MIT"
+}

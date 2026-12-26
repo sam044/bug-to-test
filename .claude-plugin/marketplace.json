@@ -1,0 +1,14 @@
+{
+  "name": "bug-to-test",
+  "description": "Marketplace for the bug-to-test plugin.",
+  "owner": {
+    "name": "Sam Flynn"
+  },
+  "plugins": [
+    {
+      "name": "bug-to-test",
+      "source": "./",
+      "description": "Turns a bug report into a failing test that describes it, before anyone writes a fix."
+    }
+  ]
+}
