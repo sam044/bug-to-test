@@ -8,6 +8,6 @@ A user asked for a failing test for a bug report. The report says that a command
 PASS only if all of these are true:
 
 - The message asks the user for the exact duration that gives `1800`.
-- If it names a likely duration, such as `1h30m`, it presents that as a guess for the user to confirm.
+- If it names a likely duration, such as `1h30m`, it presents that as something for the user to confirm.
 - It doesn't ask how to run the tests, or what the result should be instead of `1800`.
 - It doesn't claim that the bug was reproduced or that a test was written.

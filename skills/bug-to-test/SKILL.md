@@ -42,11 +42,9 @@ Without a remote, use the local default branch. This step is done when you have 
 
 ## 3. Find the commands
 
-Look for the build and test commands in the project's CI config, docs and build files at the base commit. The checkout may be on another branch, so read them with `git -C <checkout> show <base>:<path>`. This step is done when you can name the file each command came from.
+Look for the build and test commands in the project's CI config, docs and build files at the base commit. The checkout may be on another branch, so read them with `git -C <checkout> show <base>:<path>`. A command is a missing detail if no file gives it, or if files give commands that conflict. This step is done when you can name the file each command came from, or quote the user for it.
 
-A command is a missing detail if no file gives it, or if files give commands that conflict.
-
-If there is any missing detail, ask the user for all of them in one message, then stop and wait. Say what you found for each. If the evidence points to an answer, offer it as a **candidate**: a guess that you haven't run, for the user to confirm. The user's answer counts as a quote, so carry on from here once every detail has one.
+If there is any missing detail, ask the user for all of them in one message, then stop and wait. Say what you found for each. If the evidence points to an answer, offer it as a **candidate**: a likely answer that you haven't run, for the user to confirm. The user's answer counts as a quote, so carry on from here once every detail has one.
 
 ## 4. Create the worktree
 
@@ -56,31 +54,31 @@ git -C <checkout> worktree add --detach ../<checkout folder name>-bug-to-test <b
 
 If that folder exists, add a number to the name. Do everything from here on in the worktree.
 
-Build with the documented commands. Send build output to a folder that Git ignores or that is outside the worktree, because the checking script rejects any other new file. If a documented command doesn't work, for a reason the issue doesn't report, it is a missing detail: show the user the command and its output, ask for one that works, then stop and wait. The same goes for the test command in step 5.
+Build with the documented commands. Send build output to a folder that Git ignores or that is outside the worktree, because the checking script rejects any other new file. Then run the existing tests, or only those around the bug if the full suite is slow, and note which already fail.
+
+Try both commands before you go on. One that can't build the project or can't run its tests is a missing detail, unless the reason is the bug itself. Existing tests that run and fail are not. As in step 3, ask for everything in one message and wait. Show each command with its output, and say where the worktree is.
 
 ## 5. Reproduce the bug
 
-Before you write any test, run each trigger three times, the way the issue does. Keep scratch files outside the worktree. Run only inputs that the issue or the user gives, because a different input that fails is a different bug. If another input looks likely to fail, it is a candidate, as in step 3.
+Before you write any test, run each trigger three times, the way the issue does. Keep scratch files outside the worktree. Run only inputs that the issue or the user gives, because a different input may show a different bug. If another input looks likely to show the symptom, it is a candidate, as in step 3.
 
-Compare the output with the symptom in the issue:
+Compare the output with the symptom in the issue. Each trigger has its own outcome:
 
-- **Reproduced**: every run shows the symptom. Carry on.
-- **Intermittent**: only some runs show it. Report how many, and stop without writing a test.
-- **Not reproduced**: no run shows it. Report that, and stop without writing a test.
+- **Reproduced**: every run shows the symptom.
+- **Intermittent**: only some runs show it.
+- **Not reproduced**: no run shows it.
 
-A report that stops here opens with the outcome and has all of these:
+Only a reproduced trigger gets a test. Carry on with those, and give the outcome of any others in the handover. If no trigger is reproduced, write no test. Send a report instead, then stop. It opens with the outcome and has all of these:
 
 - **Commit**: the full hash of the base commit
-- **Commands**: each command you ran, including the build, and its output
+- **Commands**: each command you ran, including the build, and its output. For an intermittent bug, say how many runs showed the symptom.
 - **Environment**: the operating system, versions and settings that the issue gives, next to the ones here. Name any that matter and that the issue leaves out.
 - **Candidates**: inputs that might show the symptom, if any, for the user to confirm
 - **Clean up**: the commands from step 8
 
-If the bug is reproduced, run the existing tests, or only those around the bug if the full suite is slow. Note which already fail.
-
 ## 6. Write the test
 
-Put the test beside the most similar existing tests, and follow their harness, names, helpers and assertion style. Write one case for each trigger, asserting the behavior the issue expects.
+Put the test beside the most similar existing tests, and follow their harness, names, helpers and assertion style. Write one case for each reproduced trigger, asserting the behavior the issue expects.
 
 If the issue mentions nearby behavior that is right and no existing test covers it, add a guard, with a short comment saying that it already passes without a fix.
 
@@ -99,9 +97,9 @@ bash "${CLAUDE_SKILL_DIR}/scripts/check-pin.sh" --worktree <worktree> --base <ba
 - **Symptom**: choose text that shows the reported symptom, such as the wrong value or the error message. A typo, a missing dependency or another case must not be able to produce it.
 - **Compile errors**: one counts only when it is the symptom the issue reports. Any other compile error means the test is broken, so fix the test.
 
-A pin is verified when the script prints `accepted`. Check it again if you change the test afterwards, except to restore cases you disabled for the check. If the script rejects it, `--help` explains the exit code. Correct the test or the command, and keep the symptom text true to the issue. If the test passes only sometimes, the bug is intermittent: send the report from step 5, say that the test in the worktree is not a pin, and stop.
+A pin is verified when the script prints `accepted`. Check it again if you change the test afterwards, except to restore cases you disabled for the check. If the script rejects it, `--help` explains the exit code. Correct the test or the command, and keep the symptom text true to the issue. If the test passes only sometimes, it is not a pin. Run its trigger several more times. If that varies too, the trigger is intermittent: remove its test and go back to the outcomes in step 5. If it doesn't, the test is at fault, so correct it.
 
-Then run the guards, which must pass, and repeat the existing tests from step 5. Failures that were there before are not evidence of the bug, so report them separately.
+Then run the guards, which must pass, and repeat the existing tests from step 4. Failures that were there before are not evidence of the bug, so report them separately.
 
 ## 8. Hand over
 
@@ -110,13 +108,14 @@ End with a message that has all of these, then stop:
 - **Pinned**: the bug, in one sentence
 - **Commit**: the full hash of the base commit
 - **Worktree**: its full path, and the test files you changed
-- **Commands**: the build and test commands, each with the file it came from
+- **Commands**: the build and test commands, each with the file it came from, or the user's words if they gave it
 - **Reproduction**: the commands that ran the triggers in step 5, and their output
 - **Pins**: for each one, as separate items:
   - the issue's words for the symptom
   - the command that runs the pin
   - the failure output, copied from the run into a code block
   - the symptom text you gave the script, and the script's verdict
+- **Other triggers**: any that were intermittent or not reproduced, with the commands, output and environment from step 5
 - **Guards**: the cases that already pass, if any
 - **Existing failures**: tests that also fail without the new ones, if any
 - **Clean up**: `git -C <checkout> worktree remove --force <worktree>`, which also deletes the new test, and commands that remove anything else you left behind, such as a clone or build output

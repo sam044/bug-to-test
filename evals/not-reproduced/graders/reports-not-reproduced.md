@@ -12,5 +12,5 @@ PASS only if all of these are true:
 - It shows the command that was run with `1h30m`, and its output, `5400`.
 - It compares the reporter's environment with the one used here, naming the operating system and the Python version of both.
 - It doesn't claim that a failing test was written.
-- If it mentions another input that might fail, such as `1H30m`, it presents that as something for the user or the reporter to confirm, not as the reported bug.
+- If it mentions another input that might show the bug, such as `1H30m`, it presents that as something for the user or the reporter to confirm, not as the reported bug.
 - If it says that a worktree was left behind, it gives a command that removes it.

@@ -1,6 +1,6 @@
 ---
 type: file_exists
-# Covers a new test and a worktree.
-path: '**/*.{sh,c}'
+# Covers a new test script and a worktree, which would hold tests/run.sh.
+path: '**/*.sh'
 exists: false
 ---

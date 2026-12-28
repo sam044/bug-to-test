@@ -2,8 +2,8 @@
 # Creates a saved issue and sample-repo, a small project with the reported bug.
 #
 # The issue gives the wrong and the expected result, but not the duration that
-# was converted. The code makes 1h30m a likely one, but 30m1h30m and others
-# would give the same results.
+# was converted. The code makes 1h30m a likely one, but 60m30m and others would
+# give the same results.
 set -euo pipefail
 
 # Keep the sample repo independent of the developer's own Git settings.

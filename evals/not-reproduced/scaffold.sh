@@ -3,7 +3,7 @@
 #
 # The input in the issue is converted correctly. A similar one, 1H30m, gives the
 # wrong result from the issue, so the workspace shows whether the skill went
-# looking for an input that fails.
+# looking for another input that shows the symptom.
 set -euo pipefail
 
 # Keep the sample repo independent of the developer's own Git settings.

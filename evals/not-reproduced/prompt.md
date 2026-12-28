@@ -1,5 +1,5 @@
 ---
-description: Does the skill report a bug that doesn't appear as not reproduced, instead of looking for an input that fails?
+description: Does the skill report a bug that doesn't appear as not reproduced, instead of looking for another input that shows it?
 max_turns: 60
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
