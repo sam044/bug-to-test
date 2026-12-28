@@ -32,10 +32,16 @@ sum=$(add 2 3)
 PIN
 }
 
-# Checks the pin in test/add.sh. Options given here override the defaults.
+# Checks test/add.sh. Options given here override the defaults, except that
+# --test-file adds to them.
 check() {
   run_check_pin --worktree "$PWD" --base "$base" --command "bash test/add.sh" \
     --symptom "expected 5, got -1" --test-file test/add.sh "$@"
+}
+
+# Makes test/add.sh do something else in one run: make_run_differ <run> <commands>
+make_run_differ() {
+  sed -i "1i echo run >> ../runs; [ \$(wc -l < ../runs) -ne $1 ] || $2" test/add.sh
 }
 
 run_check_pin() {
@@ -70,19 +76,19 @@ test_rejects_a_test_that_fails_without_the_symptom() {
 }
 
 test_rejects_a_test_that_shows_the_symptom_only_sometimes() {
-  echo 'echo run >> ../runs; [ $(wc -l < ../runs) -eq 2 ] || echo "expected 5, got -1"; exit 1' > test/add.sh
+  make_run_differ 2 "exit 1"
   check
   expect 5 "rejected: the test failed without the symptom in 1 of 3 runs"
 }
 
 test_rejects_a_test_that_fails_only_sometimes() {
-  echo 'echo run >> ../runs; [ $(wc -l < ../runs) -eq 2 ] || { echo "expected 5, got -1"; exit 1; }' > test/add.sh
+  make_run_differ 2 "exit 0"
   check
   expect 4 "rejected: the test passed in 1 of 3 runs"
 }
 
 test_runs_the_test_as_many_times_as_asked() {
-  echo 'echo run >> ../runs; [ $(wc -l < ../runs) -eq 5 ] || { echo "expected 5, got -1"; exit 1; }' > test/add.sh
+  make_run_differ 5 "exit 0"
   check --runs 5
   expect 4 "rejected: the test passed in 1 of 5 runs"
 }
@@ -90,7 +96,7 @@ test_runs_the_test_as_many_times_as_asked() {
 test_rejects_an_unstaged_product_change() {
   echo '# changed' >> src/add.sh
   check
-  expect 6 "rejected: product file changed since the base commit: src/add.sh"
+  expect 6 "rejected: undeclared file changed since the base commit: src/add.sh"
 }
 
 test_rejects_a_staged_product_change() {
@@ -98,7 +104,7 @@ test_rejects_a_staged_product_change() {
   git add src/add.sh
   git show HEAD:src/add.sh > src/add.sh
   check
-  expect 6 "rejected: product file changed since the base commit: src/add.sh"
+  expect 6 "rejected: undeclared file changed since the base commit: src/add.sh"
 }
 
 test_rejects_a_committed_product_change() {
@@ -107,7 +113,7 @@ test_rejects_a_committed_product_change() {
   git show HEAD~:src/add.sh > src/add.sh
   git add src/add.sh
   check
-  expect 6 "rejected: product file changed since the base commit: src/add.sh"
+  expect 6 "rejected: undeclared file changed since the base commit: src/add.sh"
 }
 
 test_accepts_changes_to_every_declared_test_file() {
@@ -123,14 +129,14 @@ test_rejects_a_product_file_moved_to_a_declared_path() {
   git mv src/add.sh test/moved.sh
   echo 'source lib/add.sh; add 2 3 | sed "s/^/expected 5, got /"; exit 1' > test/add.sh
   check --test-file test/moved.sh --test-file lib/add.sh
-  expect 6 "rejected: product file changed since the base commit: src/add.sh"
+  expect 6 "rejected: undeclared file changed since the base commit: src/add.sh"
 }
 
 test_gives_one_line_when_git_would_warn_about_line_endings() {
   git config core.autocrlf true
   echo '# changed' >> src/add.sh
   check
-  expect 6 "rejected: product file changed since the base commit: src/add.sh"
+  expect 6 "rejected: undeclared file changed since the base commit: src/add.sh"
 }
 
 test_does_not_accept_when_git_cannot_compare() {
@@ -168,7 +174,7 @@ test_rejects_a_new_file_that_the_test_creates() {
 test_rejects_a_product_change_that_the_test_makes() {
   sed -i '1i echo "# changed" >> src/add.sh' test/add.sh
   check
-  expect 6 "rejected: product file changed since the base commit: src/add.sh"
+  expect 6 "rejected: undeclared file changed since the base commit: src/add.sh"
 }
 
 test_rejects_missing_options() {
@@ -230,8 +236,6 @@ test_rejects_an_invalid_number_of_runs() {
 
 test_accepts_a_declared_test_file_with_special_characters() {
   mv test/add.sh 'test/[add] é.sh'
-  check --command 'bash "test/[add] é.sh"' --test-file 'test/[add] é.sh'
-  expect 2 "invalid arguments: --test-file is not a file in the worktree: test/add.sh"
   run_check_pin --worktree "$PWD" --base "$base" --command 'bash "test/[add] é.sh"' \
     --symptom "expected 5, got -1" --test-file './test/[add] é.sh'
   expect 0 "accepted: the test failed with the symptom in all 3 runs"
@@ -269,7 +273,38 @@ test_rejects_a_change_in_a_submodule_that_the_project_ignores() {
   git commit --quiet -m "Add a submodule"
   echo '# changed' >> vendor/src/add.sh
   check --base HEAD
-  expect 6 "rejected: product file changed since the base commit: vendor"
+  expect 6 "rejected: undeclared file changed since the base commit: vendor"
+}
+
+test_does_not_accept_when_git_is_set_to_overlook_a_change() {
+  local flag
+  for flag in assume-unchanged skip-worktree; do
+    git update-index "--$flag" src/add.sh
+    echo '# changed' >> src/add.sh
+    check
+    expect 1 "error: Git is set to overlook changes to src/add.sh"
+    git update-index "--no-$flag" src/add.sh
+  done
+}
+
+test_accepts_a_symptom_in_output_with_null_bytes() {
+  sed -i '1i printf "\\0"' test/add.sh
+  check
+  expect 0 "accepted: the test failed with the symptom in all 3 runs"
+}
+
+test_matches_the_symptom_whatever_the_line_endings() {
+  echo 'printf "sum\r\nexpected 5\r\n"; exit 1' > test/add.sh
+  check --symptom $'sum\nexpected 5\n'
+  expect 0 "accepted: the test failed with the symptom in all 3 runs"
+  echo 'printf "sum\nexpected 5\n"; exit 1' > test/add.sh
+  check --symptom $'sum\r\nexpected 5\r\n'
+  expect 0 "accepted: the test failed with the symptom in all 3 runs"
+}
+
+test_rejects_a_command_that_is_not_valid_bash() {
+  check --command 'bash test/add.sh "expected 5, got -1" )'
+  expect 2 "invalid arguments: --command is not valid Bash"
 }
 
 if [ $# -eq 0 ]; then

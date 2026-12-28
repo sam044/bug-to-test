@@ -21,7 +21,7 @@ Options:
 
 Exit codes:
   0  Accepted: the test is a pin
-  1  Git could not compare the worktree with the base commit
+  1  The worktree could not be compared with the base commit
   2  Missing or invalid arguments
   3  Rejected: the test passed in every run
   4  Rejected: the test passed in some runs
@@ -31,6 +31,11 @@ Exit codes:
 
 The files are checked before the first run and again after the last one.
 USAGE
+}
+
+fail() {
+  echo "error: $1" >&2
+  exit 1
 }
 
 invalid() {
@@ -50,28 +55,42 @@ list_differences() {
   local target
   for target in HEAD --cached ""; do
     git diff --name-only --no-renames --ignore-submodules=none "$1" \
-      "$base_commit" $target -- . "${declared[@]}" || return
+      "$base_commit" $target -- . "${exclude_declared[@]}" || return
   done
 }
 
 list_new_files() {
   list_differences --diff-filter=A &&
-    git ls-files --others --exclude-standard -- . "${declared[@]}"
+    git ls-files --others --exclude-standard -- . "${exclude_declared[@]}"
+}
+
+# Lists undeclared files marked assume-unchanged or skip-worktree. Git leaves
+# them out of its comparisons.
+list_overlooked_files() {
+  git ls-files -v -- . "${exclude_declared[@]}" | sed -n 's/^[[:lower:]S] //p'
 }
 
 check_files() {
-  local changed new
-  if ! changed=$(list_differences --diff-filter=a 2> /dev/null) ||
+  local overlooked changed new
+  if ! overlooked=$(list_overlooked_files 2> /dev/null) ||
+    ! changed=$(list_differences --diff-filter=a 2> /dev/null) ||
     ! new=$(list_new_files 2> /dev/null); then
-    echo "error: Git could not compare the worktree with the base commit" >&2
-    exit 1
+    fail "Git could not compare the worktree with the base commit"
+  fi
+  if [ -n "$overlooked" ]; then
+    fail "Git is set to overlook changes to ${overlooked%%$'\n'*}"
   fi
   if [ -n "$changed" ]; then
-    reject 6 "product file changed since the base commit: ${changed%%$'\n'*}"
+    reject 6 "undeclared file changed since the base commit: ${changed%%$'\n'*}"
   fi
   if [ -n "$new" ]; then
     reject 7 "undeclared new file: ${new%%$'\n'*}"
   fi
+}
+
+# Bash can't hold null bytes, and Windows programs end lines with a carriage return.
+normalize() {
+  tr -d '\0\r'
 }
 
 runs=3
@@ -97,6 +116,9 @@ done
 [ -n "$worktree" ] || invalid "--worktree is missing"
 [ -n "$base" ] || invalid "--base is missing"
 [ -n "$command" ] || invalid "--command is missing"
+# Bash quotes a command it can't parse, so the symptom could appear without a run.
+"$BASH" -n -c "$command" 2> /dev/null || invalid "--command is not valid Bash"
+symptom=$(normalize <<< "$symptom")
 # Every output contains an empty symptom, and nearly every output a space.
 [[ $symptom == *[![:space:]]* ]] || invalid "--symptom is missing"
 [ ${#test_files[@]} -gt 0 ] || invalid "--test-file is missing"
@@ -110,12 +132,12 @@ CDPATH="" cd -- "$worktree" 2> /dev/null &&
   invalid "--worktree is not the top folder of a Git worktree: $worktree"
 base_commit=$(git rev-parse --verify --quiet "$base^{commit}") ||
   invalid "--base is not a commit: $base"
-declared=()
+exclude_declared=()
 for file in "${test_files[@]}"; do
   [ -f "$file" ] &&
     [ -n "$(git ls-files --cached --others -- ":(literal)$file" 2> /dev/null)" ] ||
     invalid "--test-file is not a file in the worktree: $file"
-  declared+=(":(exclude,literal)$file")
+  exclude_declared+=(":(exclude,literal)$file")
 done
 
 check_files
@@ -124,7 +146,7 @@ passes=0
 without_symptom=0
 for ((run = 1; run <= runs; run++)); do
   # The extra shell stays alive to report a crash such as a segmentation fault.
-  if output=$("$BASH" -c 'eval "$1"; exit' check-pin "$command" < /dev/null 2>&1); then
+  if output=$("$BASH" -c 'eval "$1"; exit' check-pin "$command" < /dev/null 2>&1 | normalize); then
     passes=$((passes + 1))
   elif [[ $output != *"$symptom"* ]]; then
     without_symptom=$((without_symptom + 1))
