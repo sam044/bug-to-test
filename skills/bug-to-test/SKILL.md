@@ -25,7 +25,7 @@ The issue is a URL, pasted text or a file. For a GitHub URL, `gh issue view <url
 
 Linked pull requests, commits, branches and patches are spoilers. Leave them unopened, so that the test checks the bug and not one particular fix. When a comment describes a fix, take only the trigger and symptom from it.
 
-Quote the issue for every trigger and its symptom. Quote it for the expected behavior too, or the project's docs if the issue leaves it out. Anything you can't quote is a missing detail, which step 3 deals with.
+Quote the issue for every trigger and its symptom. Quote it for the expected behavior too, or the project's docs if the issue leaves it out. Anything you can't quote is a missing detail, and so is a quote that fits more than one input or result. Step 3 asks for those.
 
 ## 2. Choose the base commit
 
@@ -44,7 +44,9 @@ Without a remote, use the local default branch. This step is done when you have 
 
 Look for the build and test commands in the project's CI config, docs and build files at the base commit. The checkout may be on another branch, so read them with `git -C <checkout> show <base>:<path>`. This step is done when you can name the file each command came from.
 
-If a trigger, its symptom, the expected behavior or a command is still a missing detail, tell the user which and stop.
+A command is a missing detail if no file gives it, or if files give commands that conflict.
+
+If there is any missing detail, ask the user for all of them in one message, then stop and wait. Say what you found for each. If the evidence points to an answer, offer it as a **candidate**: a guess that you haven't run, for the user to confirm. The user's answer counts as a quote, so carry on from here once every detail has one.
 
 ## 4. Create the worktree
 
@@ -54,13 +56,27 @@ git -C <checkout> worktree add --detach ../<checkout folder name>-bug-to-test <b
 
 If that folder exists, add a number to the name. Do everything from here on in the worktree.
 
-Build with the documented commands. Send build output to a folder that Git ignores or that is outside the worktree, because the checking script rejects any other new file. If the build fails for a reason the issue doesn't report, show the user the output and stop.
+Build with the documented commands. Send build output to a folder that Git ignores or that is outside the worktree, because the checking script rejects any other new file. If a documented command doesn't work, for a reason the issue doesn't report, it is a missing detail: show the user the command and its output, ask for one that works, then stop and wait. The same goes for the test command in step 5.
 
 ## 5. Reproduce the bug
 
-Before you write any test, run each trigger the way the issue does. Keep scratch files outside the worktree. The bug is reproduced when the output shows the symptom from the issue. If it doesn't, report **not reproduced** with the commit, commands and output, and stop without writing a test.
+Before you write any test, run each trigger three times, the way the issue does. Keep scratch files outside the worktree. Run only inputs that the issue or the user gives, because a different input that fails is a different bug. If another input looks likely to fail, it is a candidate, as in step 3.
 
-Then run the existing tests, or only those around the bug if the full suite is slow. Note which already fail.
+Compare the output with the symptom in the issue:
+
+- **Reproduced**: every run shows the symptom. Carry on.
+- **Intermittent**: only some runs show it. Report how many, and stop without writing a test.
+- **Not reproduced**: no run shows it. Report that, and stop without writing a test.
+
+A report that stops here opens with the outcome and has all of these:
+
+- **Commit**: the full hash of the base commit
+- **Commands**: each command you ran, including the build, and its output
+- **Environment**: the operating system, versions and settings that the issue gives, next to the ones here. Name any that matter and that the issue leaves out.
+- **Candidates**: inputs that might show the symptom, if any, for the user to confirm
+- **Clean up**: the commands from step 8
+
+If the bug is reproduced, run the existing tests, or only those around the bug if the full suite is slow. Note which already fail.
 
 ## 6. Write the test
 
@@ -83,7 +99,7 @@ bash "${CLAUDE_SKILL_DIR}/scripts/check-pin.sh" --worktree <worktree> --base <ba
 - **Symptom**: choose text that shows the reported symptom, such as the wrong value or the error message. A typo, a missing dependency or another case must not be able to produce it.
 - **Compile errors**: one counts only when it is the symptom the issue reports. Any other compile error means the test is broken, so fix the test.
 
-A pin is verified when the script prints `accepted`. Check it again if you change the test afterwards, except to restore cases you disabled for the check. If the script rejects it, `--help` explains the exit code. Correct the test or the command, and keep the symptom text true to the issue. If the test passes only sometimes, tell the user and stop.
+A pin is verified when the script prints `accepted`. Check it again if you change the test afterwards, except to restore cases you disabled for the check. If the script rejects it, `--help` explains the exit code. Correct the test or the command, and keep the symptom text true to the issue. If the test passes only sometimes, the bug is intermittent: send the report from step 5, say that the test in the worktree is not a pin, and stop.
 
 Then run the guards, which must pass, and repeat the existing tests from step 5. Failures that were there before are not evidence of the bug, so report them separately.
 
