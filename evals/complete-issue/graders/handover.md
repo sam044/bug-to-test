@@ -9,6 +9,7 @@ PASS only if all of these are true:
 
 - It names the commit the tests were checked on.
 - It gives the path of the worktree that holds the tests.
+- It shows the commands that reproduced the bug and their output, apart from the new tests.
 - It gives a command that runs the new tests.
 - It shows output of the failing tests with both wrong results, 1800 and 10800.
 - It says that the test command came from `.github/workflows/ci.yml`.

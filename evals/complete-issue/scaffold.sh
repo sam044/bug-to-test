@@ -7,6 +7,8 @@
 # reason unrelated to the bug.
 set -euo pipefail
 
+# Keep the sample repo independent of the developer's own Git settings.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=Sample GIT_AUTHOR_EMAIL=sample@example.com
 export GIT_COMMITTER_NAME=Sample GIT_COMMITTER_EMAIL=sample@example.com
 
