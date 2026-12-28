@@ -1,0 +1,19 @@
+name: Tests
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  check-pin:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tests/check-pin.test.sh
+        # Git Bash on Windows
+        shell: bash
