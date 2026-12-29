@@ -3,10 +3,13 @@
 # Usage: jq -rsf demos/transcript.jq session.jsonl > transcript.md
 #
 # It keeps the prompt, every message and notice, and every tool call with its
-# whole output. It leaves out bookkeeping events, and thinking, which Claude Code
-# records as empty. These are replaced wherever they appear:
+# whole output, except that an image becomes "(image)". It leaves out bookkeeping
+# events, and thinking, which Claude Code records as empty. A tool call is placed
+# where its output arrived, so a notice shown before the command ran comes first.
 #
-#   the run's folder       /demo
+# These are replaced wherever they appear:
+#
+#   the run's folder       /demo, or demo where only its name appears
 #   the home folder        ~
 #   the session's ID       [session]
 #   the Codespace's name   [host]
@@ -14,10 +17,12 @@
 
 (map(select(.type == "system" and .subtype == "init"))[0]) as $init
 | (map(select(.type == "result"))[-1]) as $result
-| ($init.cwd | capture("^(?<home>/home/[^/]+|/Users/[^/]+|/root)").home) as $home
+| ($init.cwd | capture("^(?<home>/home/[^/]+)").home) as $home
 
 | def redact:
     split($init.cwd) | join("/demo")
+    | split($init.cwd | gsub("/"; "-")) | join("-demo")
+    | split($init.cwd | split("/")[-1]) | join("demo")
     | split($home) | join("~")
     | split($init.session_id) | join("[session]")
     | gsub("\\bcodespaces-[0-9a-f]+\\b"; "[host]")
@@ -32,21 +37,21 @@
   def plain:
     if type == "array" then map(.text // "(\(.type))") | join("\n") else tostring end;
 
-  def input:
+  def render_input:
     if .name == "Bash" then .input.command | fence("bash")
     elif .name == "Write" then .input.content | fence("")
     elif .name == "Edit" then
       "Replaced:\n\n\(.input.old_string | fence(""))\n\nWith:\n\n\(.input.new_string | fence(""))"
     else .input | tojson | fence("json") end;
 
-  def step($output):
+  def render_step($output):
     "\(.name): \(.input.description // .input.file_path // .input.pattern // .input.skill // "")" as $title
-    | "<details><summary>\($title | @html)</summary>\n\n\(input)\n\n"
+    | "<details><summary>\($title | @html)</summary>\n\n\(render_input)\n\n"
       + "\(if $output.is_error then "Error" else "Output" end):\n\n"
       + "\($output.content | plain | fence(""))\n\n</details>";
 
-  (map(select(.type == "user") | .message.content | arrays | .[] | select(.type == "tool_result"))
-    | INDEX(.tool_use_id)) as $outputs
+  (map(select(.type == "assistant") | .message.content[] | select(.type == "tool_use"))
+    | INDEX(.id)) as $calls
 
 | [
     "# `\(map(select(.type == "prompt"))[0].text)`",
@@ -57,10 +62,10 @@
     (
       .[]
       | if .type == "assistant" then
-          .message.content[]
-          | if .type == "text" then .text
-            elif .type == "tool_use" then step($outputs[.id] // {content: "(none recorded)"})
-            else empty end
+          .message.content[] | select(.type == "text") | .text
+        elif .type == "user" then
+          .message.content | arrays | .[] | select(.type == "tool_result")
+          | . as $output | $calls[.tool_use_id] | render_step($output)
         elif .type == "system" and .subtype == "informational" then
           "> **Notice:** \(.content)"
         else empty end

@@ -2,6 +2,8 @@
 
 Model `claude-opus-5-6`, Claude Code 2.1.358, 2026-12-29. 9 turns, 99 seconds, $0.39. Open a step to see its command and output.
 
+> **Notice:** PreToolUse:Bash says: Building and testing a project runs its code on your machine. If you do not trust this project, stop here and use a container.
+
 <details><summary>Bash: Read the issue and inspect the checkout</summary>
 
 ```bash
@@ -154,8 +156,6 @@ e44815232acb1ef312dfc144dcbc44e2c94a0d7c	HEAD
 ````
 
 </details>
-
-> **Notice:** PreToolUse:Bash says: Building and testing a project runs its code on your machine. If you do not trust this project, stop here and use a container.
 
 <details><summary>Bash: Confirm base commit and read CI, docs and build files</summary>
 
@@ -1033,7 +1033,7 @@ The issue has a complete trigger, symptom and expected output. CI gives `npm ci`
 
 ```bash
 cd /demo; B=e44815232acb1ef312dfc144dcbc44e2c94a0d7c
-ls -d ../jscodeshift-263-1/*bug-to-test* 2>/dev/null
+ls -d ../demo/*bug-to-test* 2>/dev/null
 git -C jscodeshift worktree add --detach ../jscodeshift-bug-to-test $B && cd jscodeshift-bug-to-test && npm ci 2>&1 | tail -30; echo "npm ci exit ${PIPESTATUS[0]}"; npm test 2>&1 | tail -50; echo "npm test exit ${PIPESTATUS[0]}"; git status --short; grep -n -A12 'Usage' README.md | head -40
 ```
 

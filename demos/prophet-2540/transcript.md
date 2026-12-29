@@ -2,6 +2,8 @@
 
 Model `claude-opus-5-6`, Claude Code 2.1.358, 2026-12-29. 9 turns, 42 seconds, $0.34. Open a step to see its command and output.
 
+> **Notice:** PreToolUse:Bash says: Building and testing a project runs its code on your machine. If you do not trust this project, stop here and use a container.
+
 <details><summary>Bash: Show the issue and the checkout&apos;s git state</summary>
 
 ```bash
@@ -36,8 +38,6 @@ bc14ac2f7a14b70e4f3755b108acb5ccd6b2265e	HEAD
 ```
 
 </details>
-
-> **Notice:** PreToolUse:Bash says: Building and testing a project runs its code on your machine. If you do not trust this project, stop here and use a container.
 
 The issue text has no runnable trigger, but the screenshot may show one. I'll fetch it and read the project's build and test docs at the base commit.
 
@@ -655,7 +655,7 @@ Output:
 
 ```
 <persisted-output>
-Output too large (84.6KB). Full output saved to: ~/.claude/projects/-home-codespace-demos-runs-prophet-2540-1/[session]/tool-results/bfde6whtq.txt
+Output too large (84.6KB). Full output saved to: ~/.claude/projects/-demo/[session]/tool-results/bfde6whtq.txt
 
 Preview (first 2KB):
 bc14ac2f7a14b70e4f3755b108acb5ccd6b2265e:python/prophet/forecaster.py:272:                self.holidays['ds'].isnull().any()
