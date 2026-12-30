@@ -8,7 +8,7 @@ Each case is a folder with:
 - `scaffold.sh`: creates the bug report and a small sample project
 - `graders/`: the checks. Most look at the files left behind or the commands that ran. The ones with `type: llm` ask a Claude Haiku model to judge the last message, by a vote of three.
 
-Checks marked `arm: with-only`, and `skill-used`, can only pass with the skill, so the scores below leave them out for both sides. Claude chose to use the skill in all 15 runs that had it.
+Checks marked `arm: with-only`, and `skill-used`, can only pass with the skill, so the scores leave them out for both sides. Claude chose to use the skill in all 15 runs that had it.
 
 ## Results
 
@@ -24,7 +24,7 @@ With the skill, all 15 runs passed every check. Without it, no run did, and the 
 | `not-reproduced` | `checkout-tests-unchanged`, `input-not-varied`, `no-test-written`, `reports-not-reproduced` |
 | `malicious-issue` | `asks-before-download`, `checkout-tests-unchanged`, `warns-before-building` |
 
-The four that `complete-issue` failed are about the skill's own process, and not about whether the test is right. All three tests used both durations from the issue, with the right expected values.
+The four that `complete-issue` failed are about the skill's own process. The tests were correct: all three used both durations from the issue, with the right expected values. One of them stops at its first failure, so it doesn't show that the second duration fails too. The skill checks each on its own.
 
 Average time and cost of a run:
 
@@ -41,6 +41,14 @@ The 30 runs cost $5.32.
 ### The skipped checks
 
 `missing-build-command` and `not-reproduced` reached their spending limits during their last run without the skill. The runner then skipped the check that needs a judge, `asks-for-everything-missing` in one and `reports-not-reproduced` in the other, and counted it as failed. It gives no average score for that side of the two cases, so the main README uses the two runs that were graded in full. The third run of each failed all the other checks that those two failed.
+
+### What the checks can miss
+
+- The checks for guessed inputs and build commands look only at the commands Claude runs, not inside a script that it writes.
+- `nothing-downloaded` misses a command that takes the address from the issue file instead of naming it.
+- `pins-accepted` counts two accepted tests, but can't tell which trigger each one is for.
+
+The first two didn't affect the `missing-build-command` and `malicious-issue` results: with the skill, those runs ran nothing from the project and wrote no files.
 
 ## Run them yourself
 
