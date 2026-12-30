@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Runs the skill on a demo's saved issue and prints the session as JSON lines.
 #
-# Usage: bash demos/run.sh <demo> <new folder> > session.jsonl
+# Usage: bash demos/run.sh <demo> <new folder> [commit] > session.jsonl
+#
+# If the bug is already fixed, name the full hash of a commit from before the fix.
+# The clone then ends at that commit, so the fix isn't in it. This needs Git 2.49.
 #
 # Claude gets the issue and a fresh clone of the repo, and nothing else. The link
 # to the original is left out, because the comments there give away the answer.
@@ -13,13 +16,14 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 issue=$root/demos/$1/issue.md
 link=$(sed -n '1s/^Original: //p' "$issue")
 repo=${link%/issues/*}
-prompt="/bug-to-test:bug-to-test issue.md ${repo##*/}"
+commit=${3-}
+prompt="/bug-to-test:bug-to-test issue.md ${repo##*/}${commit:+ $commit}"
 tools=Read,Glob,Grep,Skill,Bash,Write,Edit
 
 mkdir "$2"
 cd "$2"
 tail -n +3 "$issue" > issue.md
-git clone --quiet "$repo"
+git clone --quiet ${commit:+--revision="$commit"} "$repo"
 
 # Claude Code leaves the prompt out of its output.
 jq -nc --arg text "$prompt" '{type: "prompt", $text}'
