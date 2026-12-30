@@ -15,7 +15,7 @@ Recorded runs of the skill on real issues. The jscodeshift and prophet demos ran
 The author of this repo wrote a fix for each bug, and each run used code from before it:
 
 - **jscodeshift** [#775](https://github.com/meta/jscodeshift/pull/775) and **prophet** [#2823](https://github.com/meta/prophet/pull/2823) weren't merged at the time, so the latest `main` still had the unfixed code: `e4481523` in jscodeshift and `bc14ac2f` in prophet.
-- **bpfilter** [#664](https://github.com/meta/bpfilter/pull/664) was merged on 16 December 2026, so the prompt names the commit before it, `c39edadc`. The clone ends at that commit, so it doesn't contain the fix.
+- **bpfilter** [#664](https://github.com/meta/bpfilter/pull/664) was merged on 16 December 2026, so the prompt names the commit before it, `c39edadc55735e3ca5b8e23459a8619eaf0ae857`. The clone ends at that commit, so it doesn't contain the fix.
 
 The saved issues hold the original title and description, without the later comments. In those, the author gives the cause of the jscodeshift bug, the type that triggers the prophet one, and the fix and test for the bpfilter one. Claude had network access, but no transcript has a command that reads them.
 
@@ -54,21 +54,22 @@ LC_ALL=C ctest --test-dir build -R '^integration\.pedantic\.c_vector_foreach$' -
 
 | | Pin | Unit and integration tests |
 | --- | --- | --- |
-| Without the fix | Fails with the reported error | The other 31 pass |
+| Without the fix | Fails with the symptom | The other 31 pass |
 | With the fix | Passes | All 32 pass |
 
-The issue names two sets of compiler flags. GCC gives an error with `-pedantic-errors -std=c17 -Werror`, which is the one that the skill pinned. With `-pedantic -std=c17` it only warns, so the skill reported that one as not reproduced and wrote no test for it.
+The issue gives two triggers, which differ in their compiler flags. With `-pedantic-errors -std=c17 -Werror`, GCC gives the error, and the skill pinned that one. With `-pedantic -std=c17`, GCC only warns, so the skill reported that one as not reproduced and wrote no test for it.
 
 ## bpfilter: what doesn't work in a Codespace?
 
-None of this is related to the bug. The packages came from the project's own list for Ubuntu 24.04, [`ubuntu-24.04.Dockerfile`](https://github.com/meta/bpfilter/blob/c39edadc55735e3ca5b8e23459a8619eaf0ae857/.github/ubuntu-24.04.Dockerfile). The run built and tested only the unit and integration suites, which all work there, and its last message says that it left out the others.
+None of this is related to the bug. The packages came from the project's own list for Ubuntu 24.04, [`ubuntu-24.04.Dockerfile`](https://github.com/meta/bpfilter/blob/c39edadc55735e3ca5b8e23459a8619eaf0ae857/.github/ubuntu-24.04.Dockerfile). The run built and tested only the unit and integration suites, which all work there, and its last message says that it left out the others, but not why.
 
-The end-to-end and check suites were run separately afterwards, the end-to-end one with `/sys/fs/bpf` mounted as in the project's CI. The same tests fail with and without the fix:
+The end-to-end and check suites were run separately afterwards, the end-to-end one with `/sys/fs/bpf` mounted as in the project's CI. The same tests fail with and without the fix. All the counts here are CTest's, which include a build step for each suite.
 
 | Suite | Fail | Why |
 | --- | --- | --- |
-| End-to-end | 19 of 110 | They call `bpftool`, and the project's list doesn't include the package that provides it for the Codespace's kernel |
-| End-to-end | 1 of 110 (`ipv6_big_tcp`) | Ubuntu 24.04's `ip` command rejects the `gso_ipv4_max_size` option |
+| End-to-end | 19 of 111 | They call `bpftool`, and the project's list doesn't include the package that provides it for the Codespace's kernel |
+| End-to-end | 1 of 111 (`ipv6_big_tcp`) | Ubuntu 24.04's `ip` command rejects the `gso_ipv4_max_size` option |
 | Check | `check.lint` and `check.checkstyle` | Ubuntu's Clang 18 tools report code that the fix doesn't touch, and the findings are the same with it |
+| Check | `check.iwyu` | It runs `/usr/bin/iwyu_tool.py`, which Ubuntu's package installs as `iwyu_tool` |
 
 The fuzzing and benchmark suites were not run.

@@ -6,10 +6,10 @@
 # If the bug is already fixed, name the full hash of a commit from before the fix.
 # The clone then ends at that commit, so the fix isn't in it. This needs Git 2.49.
 #
-# Claude gets the issue and a fresh clone of the repo, and nothing else. The link
-# to the original is left out, because the comments there give away the answer.
-# Claude can still run any command, so check the transcript for one that fetches
-# them.
+# Claude gets the issue, a fresh clone of the repo and the commit if there is one,
+# and nothing else. The link to the original is left out, because the comments there
+# give away the answer. Claude can still run any command, so check the transcript
+# for one that fetches them.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
